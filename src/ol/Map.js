@@ -96,7 +96,15 @@ import {getUid} from './util.js';
  * inside the radius around the given position will be checked for features.
  * @property {boolean} [checkWrapped=true] Check-Wrapped Will check for wrapped geometries inside the range of
  *   +/- 1 world width. Works only if a projection is used that can be wrapped.
+ * @property {number} [limit] Maximum number of features to detect. Detection stops once this many
+ * features were found. By default, all features at the pixel are detected.
  */
+
+/**
+ * Returned by a feature callback to stop detection once `limit` is reached.
+ * @type {*}
+ */
+const LIMIT_REACHED = {};
 
 /**
  * @typedef {Object} PixelToCoordinateOptions
@@ -762,16 +770,27 @@ class Map extends BaseObject {
     const layerFilter =
       options.layerFilter !== undefined ? options.layerFilter : TRUE;
     const checkWrapped = options.checkWrapped !== false;
-    return this.renderer_.forEachFeatureAtCoordinate(
+    const limit = options.limit;
+    let count = 0;
+    const result = this.renderer_.forEachFeatureAtCoordinate(
       /** @type {import("./coordinate.js").Coordinate} */ (coordinate),
       this.frameState_,
       hitTolerance,
       checkWrapped,
-      callback,
+      limit === undefined
+        ? callback
+        : (feature, layer, geometry) => {
+            const result = callback(feature, layer, geometry);
+            if (result || ++count < limit) {
+              return result;
+            }
+            return LIMIT_REACHED;
+          },
       null,
       layerFilter,
       null,
     );
+    return result === LIMIT_REACHED ? undefined : result;
   }
 
   /**

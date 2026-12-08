@@ -821,6 +821,23 @@ describe('ol/Map', function () {
       assert.isEmpty(features);
     });
 
+    it('stops after limit features', function () {
+      layer.getSource().addFeature(
+        new Feature(
+          new LineString([
+            [-50, 0],
+            [50, 0],
+          ]),
+        ),
+      );
+      map.renderSync();
+      assert.strictEqual(map.getFeaturesAtPixel([50, 50]).length, 2);
+      assert.strictEqual(
+        map.getFeaturesAtPixel([50, 50], {limit: 1}).length,
+        1,
+      );
+    });
+
     it('finds off-world geometries', function () {
       const line1 = new LineString([
         [130, 0],
